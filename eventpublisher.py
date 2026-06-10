@@ -4,10 +4,10 @@ import random
 import os
 import logging
 from pathlib import Path
-from azure.eventhub import EventHubProducerClient, EventData
-from azure.eventhub.exceptions import AuthenticationError
 
-def cargar_env(ruta=".env"):
+BASE_DIR = Path(__file__).resolve().parent
+
+def cargar_env(ruta=BASE_DIR / ".env"):
     env_path = Path(ruta)
     if not env_path.exists():
         return
@@ -24,18 +24,38 @@ def cargar_env(ruta=".env"):
 
 cargar_env()
 
-EVENTHUB_NAME = os.environ.get("EVENTHUB_NAME", "examenfinal")
+EVENTHUB_NAME = os.environ.get("EVENTHUB_NAME")
 CONNECTION_STR = os.environ.get("EVENTHUB_CONN")
 if not CONNECTION_STR:
-    raise RuntimeError("Configura EVENTHUB_CONN en .env o en una variable de entorno.")
+    raise SystemExit(
+        "Falta configurar EVENTHUB_CONN.\n"
+        f"Edita el archivo {BASE_DIR / '.env'} y agrega tu cadena de conexion real.\n"
+        "Puedes usar .env.example como referencia."
+    )
 
 if "EntityPath=" not in CONNECTION_STR:
+    if not EVENTHUB_NAME:
+        raise SystemExit(
+            "Falta configurar EVENTHUB_NAME.\n"
+            "Agregalo en .env o usa una cadena EVENTHUB_CONN que ya incluya EntityPath."
+        )
     CONNECTION_STR = CONNECTION_STR.rstrip(";") + f";EntityPath={EVENTHUB_NAME}"
 
 LOG_LEVEL = os.environ.get("LOG_LEVEL", "INFO").upper()
 logging.basicConfig(level=LOG_LEVEL)
 logging.getLogger("azure.eventhub").setLevel(LOG_LEVEL)
 logging.getLogger("uamqp").setLevel(LOG_LEVEL)
+
+try:
+    from azure.eventhub import EventHubProducerClient, EventData
+    from azure.eventhub.exceptions import AuthenticationError
+except ModuleNotFoundError as exc:
+    if exc.name and exc.name.startswith("azure"):
+        raise SystemExit(
+            "Falta instalar la dependencia azure-eventhub.\n"
+            "Activa el entorno virtual o ejecuta: pip install -r requirements.txt"
+        ) from None
+    raise
 
 def generar_telemetria():
     camiones = ["CAM-001", "CAM-002", "CAM-003", "CAM-004"]
@@ -48,11 +68,8 @@ def generar_telemetria():
     }
     return datos
 
-def _mask_conn(s: str) -> str:
-    return s[:60] + "..." + f" (len={len(s)})"
 print("Iniciando simulación de flota...")
-print("Usando cadena (masked):", _mask_conn(CONNECTION_STR))
-print("Event Hub:", EVENTHUB_NAME)
+print("Configuración de Event Hub cargada desde el entorno.")
 try:
     with EventHubProducerClient.from_connection_string(CONNECTION_STR) as producer:
         try:

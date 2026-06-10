@@ -21,13 +21,13 @@ python -m venv .venv
 2. Instala la dependencia:
 
 ```powershell
-pip install azure-eventhub
+pip install -r requirements.txt
 ```
 
 3. Crea un archivo `.env` en la raiz del proyecto:
 
 ```env
-EVENTHUB_NAME=examenfinal
+EVENTHUB_NAME=<event-hub-name>
 EVENTHUB_CONN=Endpoint=sb://<namespace>.servicebus.windows.net/;SharedAccessKeyName=<policy>;SharedAccessKey=<key>
 LOG_LEVEL=INFO
 ```
@@ -45,7 +45,7 @@ El publicador envia un evento cada 2 segundos. Para detenerlo, presiona `Ctrl+C`
 ## Variables de entorno
 
 - `EVENTHUB_CONN`: cadena de conexion del namespace o del Event Hub.
-- `EVENTHUB_NAME`: nombre del Event Hub. Por defecto: `examenfinal`.
+- `EVENTHUB_NAME`: nombre del Event Hub. Obligatorio si `EVENTHUB_CONN` no incluye `EntityPath`.
 - `LOG_LEVEL`: nivel de logging. Por defecto: `INFO`.
 
 ## Seguridad
